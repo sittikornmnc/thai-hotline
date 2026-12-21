@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>สายด่วนไทย · รวมเบอร์หน่วยงาน</title>
+  <meta name="description" content="รวมเบอร์โทรศัพท์หน่วยงานในประเทศไทย ค้นหาง่าย กดโทรได้ทันที">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ===== หน้าเข้าสู่ระบบ ===== -->
+  <section id="view-auth" class="view auth" hidden>
+    <div class="auth-card">
+      <div class="logo">📞</div>
+      <h1>สายด่วนไทย</h1>
+      <p class="muted">รวมเบอร์หน่วยงานในประเทศไทย</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="login" role="tab">เข้าสู่ระบบ</button>
+        <button class="tab" data-tab="register" role="tab">สมัครสมาชิก</button>
+      </div>
+
+      <form id="form-login" class="form">
+        <label>ชื่อผู้ใช้<input name="username" autocomplete="username" required></label>
+        <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+        <p class="error" hidden></p>
+        <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+      </form>
+
+      <form id="form-register" class="form" hidden>
+        <label>ชื่อที่แสดง<input name="display" required maxlength="40"></label>
+        <label>ชื่อผู้ใช้<input name="username" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]+" title="ภาษาอังกฤษ ตัวเลข _ . - เท่านั้น"></label>
+        <label>รหัสผ่าน (อย่างน้อย 4 ตัว)<input name="password" type="password" autocomplete="new-password" required minlength="4"></label>
+        <p class="error" hidden></p>
+        <button class="btn primary" type="submit">สมัครและเข้าใช้งาน</button>
+      </form>
+
+      <button class="link" id="btn-guest">ฉุกเฉิน? ดูเบอร์ฉุกเฉินโดยไม่ต้องล็อกอิน</button>
+    </div>
+  </section>
+
+  <!-- ===== หน้าหลัก ===== -->
+  <section id="view-app" class="view" hidden>
+    <header class="topbar">
+      <div class="brand">📞 <span>สายด่วนไทย</span></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-theme" title="สลับโหมดมืด/สว่าง">🌓</button>
+        <button class="icon-btn" id="btn-menu" title="เมนู">☰</button>
+      </div>
+      <div class="menu" id="menu" hidden>
+        <div class="menu-user" id="menu-user"></div>
+        <button data-action="admin">⚙️ ระบบหลังบ้าน</button>
+        <button data-action="logout">↩︎ ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <div class="emergency-bar" id="emergency-bar"></div>
+
+    <main class="container">
+      <div class="search">
+        <span>🔍</span>
+        <input id="search" type="search" placeholder="ค้นหาชื่อหน่วยงาน หรือเบอร์ เช่น ไฟฟ้า, 1669" autocomplete="off">
+      </div>
+      <div class="chips" id="chips"></div>
+      <div id="list" class="list"></div>
+      <p class="empty" id="empty" hidden>ไม่พบข้อมูลที่ค้นหา</p>
+      <footer class="foot">
+        <p>ข้อมูลอัปเดต <span id="updated"></span> · โปรดตรวจสอบกับหน่วยงานอีกครั้งก่อนใช้งานจริง</p>
+      </footer>
+    </main>
+  </section>
+
+  <!-- ===== ระบบหลังบ้าน ===== -->
+  <section id="view-admin" class="view" hidden>
+    <header class="topbar">
+      <div class="brand">⚙️ <span>ระบบหลังบ้าน</span></div>
+      <div class="top-actions">
+        <button class="btn ghost small" id="btn-admin-exit">← กลับหน้าหลัก</button>
+      </div>
+    </header>
+    <main class="container">
+      <div class="admin-tabs">
+        <button class="tab active" data-atab="contacts">เบอร์โทร</button>
+        <button class="tab" data-atab="categories">หมวดหมู่</button>
+        <button class="tab" data-atab="users">สมาชิก</button>
+        <button class="tab" data-atab="publish">เผยแพร่</button>
+      </div>
+
+      <div class="apanel" data-apanel="contacts">
+        <div class="row">
+          <input id="admin-search" type="search" placeholder="ค้นหา..." class="grow">
+          <button class="btn primary" id="btn-add">+ เพิ่มเบอร์</button>
+        </div>
+        <div id="admin-list" class="admin-list"></div>
+      </div>
+
+      <div class="apanel" data-apanel="categories" hidden>
+        <form id="form-cat" class="row">
+          <input name="icon" placeholder="ไอคอน" maxlength="4" class="icon-input">
+          <input name="name" placeholder="ชื่อหมวดหมู่ใหม่" required class="grow">
+          <button class="btn primary">+ เพิ่ม</button>
+        </form>
+        <div id="cat-list" class="admin-list"></div>
+      </div>
+
+      <div class="apanel" data-apanel="users" hidden>
+        <p class="muted">สมาชิกที่สมัครบนเครื่องนี้ (ข้อมูลสมาชิกเก็บในเบราว์เซอร์ของแต่ละคน)</p>
+        <div id="user-list" class="admin-list"></div>
+      </div>
+
+      <div class="apanel" data-apanel="publish" hidden>
+        <div class="card pad">
+          <h3>สถานะ</h3>
+          <p id="pub-status" class="muted"></p>
+        </div>
+        <div class="card pad">
+          <h3>วิธีที่ 1: เผยแพร่ขึ้นเว็บอัตโนมัติ (แนะนำ)</h3>
+          <p class="muted">ใส่ GitHub Token ครั้งเดียว แล้วกดปุ่มเผยแพร่ ทุกคนจะเห็นข้อมูลใหม่ภายใน 1–2 นาที</p>
+          <label>GitHub Token<input id="gh-token" type="password" placeholder="github_pat_..."></label>
+          <label>Repository<input id="gh-repo" placeholder="ชื่อผู้ใช้/ชื่อrepo"></label>
+          <div class="row">
+            <button class="btn primary" id="btn-publish">🚀 เผยแพร่ให้ทุกคน</button>
+          </div>
+          <p class="msg" id="pub-msg"></p>
+        </div>
+        <div class="card pad">
+          <h3>วิธีที่ 2: ดาวน์โหลดไฟล์ไปอัปโหลดเอง</h3>
+          <p class="muted">ดาวน์โหลด <code>data.json</code> แล้วอัปโหลดทับไฟล์เดิมใน GitHub</p>
+          <div class="row">
+            <button class="btn" id="btn-export">⬇️ ดาวน์โหลด data.json</button>
+            <label class="btn">⬆️ นำเข้าไฟล์<input type="file" id="file-import" accept=".json" hidden></label>
+            <button class="btn danger" id="btn-reset">ล้างการแก้ไข</button>
+          </div>
+        </div>
+        <div class="card pad">
+          <h3>เปลี่ยนรหัสผ่านหลังบ้าน</h3>
+          <p class="muted">รหัสเริ่มต้นคือ 1234 แนะนำให้เปลี่ยน (มีผลกับเบราว์เซอร์นี้)</p>
+          <form id="form-adminpw" class="row">
+            <input type="password" name="pw" placeholder="รหัสใหม่" minlength="4" required class="grow">
+            <button class="btn">บันทึก</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===== หน้าต่างกรอกรหัสผ่านหลังบ้าน ===== -->
+  <div class="modal" id="modal-adminpw" hidden>
+    <form class="modal-card" id="form-admin-login">
+      <h3>เข้าสู่ระบบหลังบ้าน</h3>
+      <input type="password" name="pw" placeholder="รหัสผ่านหลังบ้าน" inputmode="numeric" required autofocus>
+      <p class="error" hidden></p>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-close>ยกเลิก</button>
+        <button class="btn primary">เข้าสู่ระบบ</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== หน้าต่างแก้ไขเบอร์ ===== -->
+  <div class="modal" id="modal-edit" hidden>
+    <form class="modal-card" id="form-edit">
+      <h3 id="edit-title">เพิ่มเบอร์</h3>
+      <label>ชื่อหน่วยงาน<input name="name" required></label>
+      <label>เบอร์โทร<input name="phone" required inputmode="tel" placeholder="เช่น 1669 หรือ 02-123-4567"></label>
+      <label>หมวดหมู่<select name="category" id="edit-cat"></select></label>
+      <label>หมายเหตุ<input name="note" placeholder="ไม่บังคับ"></label>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-close>ยกเลิก</button>
+        <button class="btn primary">บันทึก</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+/* สายด่วนไทย — เว็บรวมเบอร์หน่วยงาน
+ * เว็บแบบ static ทำงานบน GitHub Pages ได้เลย ไม่ต้องมีเซิร์ฟเวอร์
+ * - ข้อมูลเบอร์อยู่ในไฟล์ data.json
+ * - ระบบสมาชิกเก็บในเบราว์เซอร์ (localStorage) ของผู้ใช้แต่ละคน
+ * - หลังบ้านแก้ไขข้อมูล แล้วกด "เผยแพร่" เพื่อบันทึก data.json ขึ้น GitHub
+ */
+(() => {
+  'use strict';
+
+  const DEFAULT_ADMIN_PASSWORD = '1234';
+  const K = {
+    users: 'th_users',
+    session: 'th_session',
+    favs: 'th_favs',
+    theme: 'th_theme',
+    draft: 'th_draft',
+    adminPw: 'th_admin_pw',
+    adminOk: 'th_admin_ok',
+    ghToken: 'th_gh_token',
+    ghRepo: 'th_gh_repo',
+  };
+
+  // ---------- ตัวช่วย ----------
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const telHref = (p) => 'tel:' + String(p).replace(/[^\d+]/g, '');
+  const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const norm = (s) => String(s || '').toLowerCase().replace(/[\s\-()]/g, '');
+
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 2200);
+  }
+
+  function showView(name) {
+    $$('.view').forEach((v) => (v.hidden = v.id !== 'view-' + name));
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- ธีม ----------
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('meta[name="theme-color"]').content = t === 'dark' ? '#0b0b0d' : '#ffffff';
+  }
+  applyTheme(load(K.theme, matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('#btn-theme').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    save(K.theme, next);
+    applyTheme(next);
+  };
+
+  // ---------- ข้อมูล ----------
+  let published = null; // ข้อมูลจาก data.json
+  let data = null;       // ข้อมูลที่ใช้แสดง (ฉบับร่างของแอดมิน ถ้ามี)
+
+  async function loadData() {
+    try {
+      const res = await fetch('data.json?v=' + Date.now(), { cache: 'no-store' });
+      published = await res.json();
+    } catch {
+      published = { updated: '', categories: [], contacts: [] };
+      toast('โหลดข้อมูลไม่สำเร็จ');
+    }
+    data = load(K.draft, null) || structuredClone(published);
+  }
+  const hasDraft = () => !!localStorage.getItem(K.draft);
+  function saveDraft() {
+    data.updated = new Date().toISOString().slice(0, 10);
+    save(K.draft, data);
+  }
+  const catOf = (id) => data.categories.find((c) => c.id === id) || { name: 'อื่น ๆ', icon: '📌' };
+
+  // ---------- สมาชิก ----------
+  let guest = false;
+  const currentUser = () => {
+    const s = load(K.session, null);
+    return s && load(K.users, {})[s] ? { username: s, ...load(K.users, {})[s] } : null;
+  };
+
+  $$('.auth .tab').forEach((b) => (b.onclick = () => {
+    $$('.auth .tab').forEach((x) => x.classList.toggle('active', x === b));
+    $('#form-login').hidden = b.dataset.tab !== 'login';
+    $('#form-register').hidden = b.dataset.tab !== 'register';
+  }));
+
+  function formError(form, msg) {
+    const e = $('.error', form);
+    e.textContent = msg;
+    e.hidden = !msg;
+  }
+
+  $('#form-register').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const username = f.username.value.trim().toLowerCase();
+    const users = load(K.users, {});
+    if (users[username]) return formError(f, 'ชื่อผู้ใช้นี้ถูกใช้แล้ว');
+    const salt = crypto.getRandomValues(new Uint32Array(2)).join('');
+    users[username] = {
+      display: f.display.value.trim(),
+      salt,
+      hash: await sha256(salt + f.password.value),
+      created: new Date().toISOString(),
+    };
+    save(K.users, users);
+    save(K.session, username);
+    f.reset();
+    formError(f, '');
+    enterApp();
+    toast('สมัครสมาชิกสำเร็จ ยินดีต้อนรับ');
+  };
+
+  $('#form-login').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const username = f.username.value.trim().toLowerCase();
+    const u = load(K.users, {})[username];
+    if (!u || u.hash !== (await sha256(u.salt + f.password.value))) {
+      return formError(f, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    }
+    save(K.session, username);
+    f.reset();
+    formError(f, '');
+    enterApp();
+  };
+
+  $('#btn-guest').onclick = () => {
+    guest = true;
+    activeCat = 'emergency';
+    enterApp();
+  };
+
+  function logout() {
+    localStorage.removeItem(K.session);
+    sessionStorage.removeItem(K.adminOk);
+    guest = false;
+    activeCat = 'all';
+    query = '';
+    $('#search').value = '';
+    showView('auth');
+  }
+
+  // ---------- หน้าหลัก ----------
+  let activeCat = 'all';
+  let query = '';
+
+  function enterApp() {
+    const u = currentUser();
+    $('#menu-user').innerHTML = guest
+      ? 'โหมดผู้เยี่ยมชม (ดูเฉพาะเบอร์ฉุกเฉิน)'
+      : `สวัสดี <b>${esc(u.display)}</b>`;
+    $('[data-action="logout"]').textContent = guest ? '→ เข้าสู่ระบบ' : '↩︎ ออกจากระบบ';
+    $('[data-action="admin"]').hidden = guest;
+    $('.search').hidden = guest;
+    showView('app');
+    renderApp();
+  }
+
+  const favs = () => load(K.favs, []);
+  function toggleFav(id) {
+    const f = favs();
+    const i = f.indexOf(id);
+    i >= 0 ? f.splice(i, 1) : f.push(id);
+    save(K.favs, f);
+    toast(i >= 0 ? 'นำออกจากรายการโปรดแล้ว' : 'เพิ่มในรายการโปรดแล้ว ⭐');
+    renderApp();
+  }
+
+  function itemHTML(c, { admin = false } = {}) {
+    const cat = catOf(c.category);
+    const isFav = favs().includes(c.id);
+    const sub = [c.note, admin ? cat.name : ''].filter(Boolean).join(' · ');
+    const actions = admin
+      ? `<button class="act" data-edit="${esc(c.id)}" title="แก้ไข">✏️</button>
+         <button class="act" data-del="${esc(c.id)}" title="ลบ">🗑️</button>`
+      : `<button class="act fav ${isFav ? 'on' : ''}" data-fav="${esc(c.id)}" title="รายการโปรด">${isFav ? '★' : '☆'}</button>
+         <button class="act hide-sm" data-copy="${esc(c.phone)}" title="คัดลอกเบอร์">⧉</button>
+         <button class="act hide-sm" data-share="${esc(c.id)}" title="แชร์">↗</button>
+         <a class="act call" href="${telHref(c.phone)}" title="โทร">📞</a>`;
+    return `<div class="item">
+      <div class="item-icon">${esc(cat.icon)}</div>
+      <div class="item-body">
+        <div class="item-name">${esc(c.name)}</div>
+        <div class="item-sub"><span class="item-phone">${esc(c.phone)}</span>${sub ? ' · ' + esc(sub) : ''}</div>
+      </div>
+      <div class="item-actions">${actions}</div>
+    </div>`;
+  }
+
+  function renderApp() {
+    // แถบเบอร์ฉุกเฉิน
+    $('#emergency-bar').innerHTML = data.contacts
+      .filter((c) => c.category === 'emergency')
+      .slice(0, 6)
+      .map((c) => `<a class="sos" href="${telHref(c.phone)}"><b>${esc(c.phone)}</b><small>${esc(c.name.replace(/\s*\(.*\)/, ''))}</small></a>`)
+      .join('');
+
+    // ชิปหมวดหมู่
+    const chips = guest ? [] : [
+      { id: 'all', name: 'ทั้งหมด', icon: '' },
+      { id: 'fav', name: 'รายการโปรด', icon: '⭐' },
+      ...data.categories,
+    ];
+    $('#chips').innerHTML = chips
+      .map((c) => `<button class="chip ${activeCat === c.id ? 'active' : ''}" data-cat="${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</button>`)
+      .join('');
+
+    // กรองข้อมูล
+    const q = norm(query);
+    const f = favs();
+    let list = data.contacts.filter((c) => {
+      if (activeCat === 'fav' && !f.includes(c.id)) return false;
+      if (activeCat !== 'all' && activeCat !== 'fav' && c.category !== activeCat) return false;
+      if (q && !norm(c.name + c.phone + c.note + catOf(c.category).name).includes(q)) return false;
+      return true;
+    });
+
+    // จัดกลุ่มตามหมวดหมู่
+    const order = data.categories.map((c) => c.id);
+    const groups = {};
+    list.forEach((c) => (groups[c.category] ||= []).push(c));
+    const keys = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    $('#list').innerHTML = keys
+      .map((k) => `<div class="group-title">${esc(catOf(k).icon)} ${esc(catOf(k).name)}</div>
+        <div class="card group">${groups[k].map((c) => itemHTML(c)).join('')}</div>`)
+      .join('') + (guest ? `<p class="empty">เข้าสู่ระบบเพื่อดูเบอร์ทั้งหมด ${data.contacts.length} หน่วยงาน</p>` : '');
+    $('#empty').hidden = list.length > 0 || guest;
+    $('#empty').textContent = activeCat === 'fav' && !q ? 'ยังไม่มีรายการโปรด กด ☆ เพื่อเพิ่ม' : 'ไม่พบข้อมูลที่ค้นหา';
+    $('#updated').textContent = data.updated || '-';
+  }
+
+  $('#search').oninput = (e) => { query = e.target.value; renderApp(); };
+  $('#chips').onclick = (e) => {
+    const b = e.target.closest('[data-cat]');
+    if (b) { activeCat = b.dataset.cat; renderApp(); }
+  };
+  $('#list').onclick = async (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.fav) toggleFav(t.dataset.fav);
+    if (t.dataset.copy) {
+      try { await navigator.clipboard.writeText(t.dataset.copy); toast('คัดลอก ' + t.dataset.copy + ' แล้ว'); }
+      catch { toast('คัดลอกไม่สำเร็จ'); }
+    }
+    if (t.dataset.share) {
+      const c = data.contacts.find((x) => x.id === t.dataset.share);
+      const text = `${c.name} โทร ${c.phone}`;
+      if (navigator.share) navigator.share({ title: c.name, text, url: location.href }).catch(() => {});
+      else { await navigator.clipboard.writeText(text).catch(() => {}); toast('คัดลอกข้อความสำหรับแชร์แล้ว'); }
+    }
+  };
+
+  // เมนู
+  $('#btn-menu').onclick = (e) => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
+  document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
+  $('#menu').onclick = (e) => {
+    const a = e.target.closest('[data-action]')?.dataset.action;
+    $('#menu').hidden = true;
+    if (a === 'logout') logout();
+    if (a === 'admin') openAdmin();
+  };
+
+  // ---------- Modal ----------
+  function openModal(id) { $(id).hidden = false; setTimeout(() => $('input', $(id))?.focus(), 30); }
+  function closeModal(el) { el.closest('.modal').hidden = true; }
+  $$('.modal').forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; });
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.modal').forEach((m) => (m.hidden = true)); });
+
+  // ---------- หลังบ้าน ----------
+  async function adminHash() { return load(K.adminPw, null) || sha256(DEFAULT_ADMIN_PASSWORD); }
+
+  function openAdmin() {
+    if (sessionStorage.getItem(K.adminOk)) return enterAdmin();
+    formError($('#form-admin-login'), '');
+    $('#form-admin-login').reset();
+    openModal('#modal-adminpw');
+  }
+
+  $('#form-admin-login').onsubmit = async (e) => {
+    e.preventDefault();
+    if ((await sha256(e.target.pw.value)) !== (await adminHash())) {
+      return formError(e.target, 'รหัสผ่านไม่ถูกต้อง');
+    }
+    sessionStorage.setItem(K.adminOk, '1');
+    closeModal(e.target);
+    enterAdmin();
+  };
+
+  function enterAdmin() {
+    showView('admin');
+    renderAdmin();
+  }
+
+  $('#btn-admin-exit').onclick = () => { enterApp(); };
+
+  $$('.admin-tabs .tab').forEach((b) => (b.onclick = () => {
+    $$('.admin-tabs .tab').forEach((x) => x.classList.toggle('active', x === b));
+    $$('.apanel').forEach((p) => (p.hidden = p.dataset.apanel !== b.dataset.atab));
+    renderAdmin();
+  }));
+
+  let adminQuery = '';
+  $('#admin-search').oninput = (e) => { adminQuery = e.target.value; renderAdmin(); };
+
+  function renderAdmin() {
+    const q = norm(adminQuery);
+    $('#admin-list').innerHTML = data.contacts
+      .filter((c) => !q || norm(c.name + c.phone + c.note).includes(q))
+      .map((c) => itemHTML(c, { admin: true }))
+      .join('') || '';
+
+    $('#cat-list').innerHTML = data.categories
+      .map((c) => {
+        const n = data.contacts.filter((x) => x.category === c.id).length;
+        return `<div class="item"><div class="item-icon">${esc(c.icon)}</div>
+          <div class="item-body"><div class="item-name">${esc(c.name)}</div><div class="item-sub">${n} เบอร์</div></div>
+          <div class="item-actions">
+            <button class="act" data-catup="${esc(c.id)}" title="เลื่อนขึ้น">↑</button>
+            <button class="act" data-catedit="${esc(c.id)}" title="เปลี่ยนชื่อ">✏️</button>
+            <button class="act" data-catdel="${esc(c.id)}" title="ลบ">🗑️</button>
+          </div></div>`;
+      })
+      .join('');
+
+    const users = load(K.users, {});
+    $('#user-list').innerHTML = Object.entries(users)
+      .map(([name, u]) => `<div class="item"><div class="item-icon">👤</div>
+        <div class="item-body"><div class="item-name">${esc(u.display)}</div>
+        <div class="item-sub">@${esc(name)} · สมัคร ${esc((u.created || '').slice(0, 10))}</div></div>
+        <div class="item-actions"><button class="act" data-userdel="${esc(name)}" title="ลบสมาชิก">🗑️</button></div></div>`)
+      .join('');
+
+    $('#pub-status').textContent = hasDraft()
+      ? `⚠️ มีการแก้ไขที่ยังไม่ได้เผยแพร่ (เห็นเฉพาะเบราว์เซอร์นี้) · ทั้งหมด ${data.contacts.length} เบอร์`
+      : `✅ ข้อมูลตรงกับที่เผยแพร่แล้ว · ทั้งหมด ${data.contacts.length} เบอร์`;
+    $('#gh-token').value = load(K.ghToken, '');
+    $('#gh-repo').value = load(K.ghRepo, '') || guessRepo();
+  }
+
+  function guessRepo() {
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    if (!m) return '';
+    const path = location.pathname.split('/').filter(Boolean)[0];
+    return m[1] + '/' + (path && !path.includes('.') ? path : m[1] + '.github.io');
+  }
+
+  // เพิ่ม/แก้ไขเบอร์
+  let editingId = null;
+  function openEdit(c) {
+    editingId = c?.id || null;
+    $('#edit-title').textContent = c ? 'แก้ไขเบอร์' : 'เพิ่มเบอร์';
+    $('#edit-cat').innerHTML = data.categories.map((x) => `<option value="${esc(x.id)}">${esc(x.icon)} ${esc(x.name)}</option>`).join('');
+    const f = $('#form-edit');
+    f.name.value = c?.name || '';
+    f.phone.value = c?.phone || '';
+    f.category.value = c?.category || data.categories[0]?.id || '';
+    f.note.value = c?.note || '';
+    openModal('#modal-edit');
+  }
+  $('#btn-add').onclick = () => openEdit(null);
+  $('#form-edit').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const v = { name: f.name.value.trim(), phone: f.phone.value.trim(), category: f.category.value, note: f.note.value.trim() };
+    if (editingId) Object.assign(data.contacts.find((c) => c.id === editingId), v);
+    else data.contacts.unshift({ id: uid(), ...v });
+    saveDraft();
+    closeModal(f);
+    renderAdmin();
+    toast('บันทึกแล้ว อย่าลืมกด "เผยแพร่"');
+  };
+
+  $('#admin-list').onclick = (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.edit) openEdit(data.contacts.find((c) => c.id === t.dataset.edit));
+    if (t.dataset.del) {
+      const c = data.contacts.find((x) => x.id === t.dataset.del);
+      if (confirm(`ลบ "${c.name}" ?`)) {
+        data.contacts = data.contacts.filter((x) => x.id !== c.id);
+        saveDraft();
+        renderAdmin();
+      }
+    }
+  };
+
+  // หมวดหมู่
+  $('#form-cat').onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    data.categories.push({ id: 'cat' + Date.now().toString(36), name: f.name.value.trim(), icon: f.icon.value.trim() || '📌' });
+    saveDraft();
+    f.reset();
+    renderAdmin();
+  };
+  $('#cat-list').onclick = (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    const cats = data.categories;
+    if (t.dataset.catup) {
+      const i = cats.findIndex((c) => c.id === t.dataset.catup);
+      if (i > 0) [cats[i - 1], cats[i]] = [cats[i], cats[i - 1]];
+    }
+    if (t.dataset.catedit) {
+      const c = cats.find((x) => x.id === t.dataset.catedit);
+      const name = prompt('ชื่อหมวดหมู่', c.name);
+      if (!name) return;
+      c.name = name.trim();
+    }
+    if (t.dataset.catdel) {
+      const n = data.contacts.filter((x) => x.category === t.dataset.catdel).length;
+      if (n) return toast(`ลบไม่ได้ ยังมี ${n} เบอร์ในหมวดนี้`);
+      if (!confirm('ลบหมวดหมู่นี้?')) return;
+      data.categories = cats.filter((c) => c.id !== t.dataset.catdel);
+    }
+    saveDraft();
+    renderAdmin();
+  };
+
+  // สมาชิก
+  $('#user-list').onclick = (e) => {
+    const name = e.target.closest('[data-userdel]')?.dataset.userdel;
+    if (!name || !confirm(`ลบสมาชิก @${name} ?`)) return;
+    const users = load(K.users, {});
+    delete users[name];
+    save(K.users, users);
+    renderAdmin();
+  };
+
+  // รหัสผ่านหลังบ้าน
+  $('#form-adminpw').onsubmit = async (e) => {
+    e.preventDefault();
+    save(K.adminPw, await sha256(e.target.pw.value));
+    e.target.reset();
+    toast('เปลี่ยนรหัสผ่านหลังบ้านแล้ว');
+  };
+
+  // นำออก / นำเข้า / ล้าง
+  $('#btn-export').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'data.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  $('#file-import').onchange = async (e) => {
+    try {
+      const d = JSON.parse(await e.target.files[0].text());
+      if (!Array.isArray(d.contacts) || !Array.isArray(d.categories)) throw 0;
+      data = d;
+      saveDraft();
+      renderAdmin();
+      toast('นำเข้าข้อมูลแล้ว');
+    } catch { toast('ไฟล์ไม่ถูกต้อง'); }
+    e.target.value = '';
+  };
+  $('#btn-reset').onclick = () => {
+    if (!confirm('ล้างการแก้ไขทั้งหมดที่ยังไม่ได้เผยแพร่?')) return;
+    localStorage.removeItem(K.draft);
+    data = structuredClone(published);
+    renderAdmin();
+  };
+
+  // เผยแพร่ขึ้น GitHub
+  $('#btn-publish').onclick = async () => {
+    const msg = $('#pub-msg');
+    const token = $('#gh-token').value.trim();
+    const repo = $('#gh-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+    if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+      msg.className = 'msg err';
+      msg.textContent = 'กรุณาใส่ GitHub Token และ Repository ให้ครบ';
+      return;
+    }
+    save(K.ghToken, token);
+    save(K.ghRepo, repo);
+    msg.className = 'msg';
+    msg.textContent = 'กำลังเผยแพร่...';
+    const api = `https://api.github.com/repos/${repo}/contents/data.json`;
+    const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+    try {
+      const cur = await fetch(api + '?t=' + Date.now(), { headers });
+      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      saveDraft();
+      const json = JSON.stringify(data, null, 2) + '\n';
+      const content = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+      const res = await fetch(api, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ message: 'อัปเดตข้อมูลเบอร์โทร ' + data.updated, content, sha }),
+      });
+      if (!res.ok) throw new Error((await res.json()).message || res.status);
+      published = structuredClone(data);
+      localStorage.removeItem(K.draft);
+      msg.className = 'msg ok';
+      msg.textContent = '✅ เผยแพร่สำเร็จ ทุกคนจะเห็นข้อมูลใหม่ภายใน 1–2 นาที';
+      renderAdmin();
+    } catch (err) {
+      msg.className = 'msg err';
+      msg.textContent = 'เผยแพร่ไม่สำเร็จ: ' + err.message + ' (ตรวจสอบ Token ว่ามีสิทธิ์ Contents: Read and write)';
+    }
+  };
+
+  // ---------- เริ่มต้น ----------
+  (async () => {
+    await loadData();
+    if (currentUser()) enterApp();
+    else showView('auth');
+  })();
+})();

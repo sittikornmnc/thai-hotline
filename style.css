@@ -1,0 +1,201 @@
+:root {
+  --bg: #fafafa;
+  --card: #ffffff;
+  --text: #18181b;
+  --muted: #71717a;
+  --line: #e4e4e7;
+  --accent: #2563eb;
+  --accent-soft: #eff6ff;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+}
+[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --card: #17171a;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --accent: #60a5fa;
+  --accent-soft: #172036;
+  --danger: #f87171;
+  --danger-soft: #2a1515;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+.muted { color: var(--muted); }
+code { background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
+
+/* ---------- ปุ่ม ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--card);
+  padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 500;
+  transition: background .15s, border-color .15s;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--danger); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent;
+  cursor: pointer; font-size: 18px;
+}
+.icon-btn:hover { background: var(--line); }
+.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 8px; font-size: 14px; }
+
+/* ---------- ล็อกอิน ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.auth-card {
+  width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; padding: 32px 28px; box-shadow: var(--shadow); text-align: center;
+}
+.logo { font-size: 44px; }
+.auth-card h1 { margin: 4px 0 0; font-size: 24px; font-weight: 600; }
+.auth-card .muted { margin: 4px 0 20px; }
+.tabs, .admin-tabs {
+  display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 4px; margin-bottom: 16px;
+}
+.tab {
+  flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 9px;
+  cursor: pointer; color: var(--muted); font-weight: 500;
+}
+.tab.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.form { display: grid; gap: 12px; text-align: left; }
+label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+input, select {
+  width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); outline: none; font-size: 16px;
+}
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.error { color: var(--danger); font-size: 14px; margin: 0; }
+.form .btn { margin-top: 4px; padding: 12px; }
+
+/* ---------- แถบบน ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 600; font-size: 18px; }
+.top-actions { display: flex; gap: 4px; align-items: center; }
+.menu {
+  position: absolute; right: 16px; top: 56px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.12); min-width: 200px; overflow: hidden;
+}
+.menu button {
+  display: block; width: 100%; text-align: left; padding: 12px 16px; border: 0;
+  background: none; cursor: pointer;
+}
+.menu button:hover { background: var(--bg); }
+.menu-user { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+/* ---------- แถบฉุกเฉิน ---------- */
+.emergency-bar {
+  display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; max-width: 760px; margin: 0 auto;
+  scrollbar-width: none;
+}
+.emergency-bar::-webkit-scrollbar { display: none; }
+.sos {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; text-decoration: none;
+  background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 8px 16px; min-width: 84px;
+}
+.sos b { font-size: 20px; line-height: 1.2; }
+.sos small { font-size: 12px; opacity: .85; white-space: nowrap; }
+
+/* ---------- เนื้อหา ---------- */
+.container { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; }
+.search {
+  display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; padding: 4px 14px; box-shadow: var(--shadow);
+}
+.search input { border: 0; box-shadow: none !important; padding: 10px 0; background: transparent; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; font-size: 14px; white-space: nowrap;
+}
+.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+.group-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 4px 8px; letter-spacing: .02em; }
+.list .card + .card { margin-top: 0; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); margin-bottom: 12px;
+}
+.card.pad { padding: 18px; }
+.card.pad h3 { margin: 0 0 4px; font-size: 16px; }
+.card.pad label { margin-top: 10px; }
+.card.pad .row { margin-top: 12px; }
+.group { overflow: hidden; }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.item + .item { border-top: 1px solid var(--line); }
+.item-icon {
+  width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft);
+  display: grid; place-items: center; font-size: 18px; flex: 0 0 auto;
+}
+.item-body { flex: 1; min-width: 0; }
+.item-name { font-weight: 500; }
+.item-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-phone { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.item-actions { display: flex; gap: 2px; align-items: center; }
+.act {
+  width: 38px; height: 38px; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; font-size: 16px; text-decoration: none; color: var(--muted);
+}
+.act:hover { background: var(--bg); }
+.act.call { background: var(--accent); color: #fff; }
+.act.call:hover { background: var(--accent); filter: brightness(1.1); }
+.act.fav.on { color: #f59e0b; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 24px; }
+
+/* ---------- หลังบ้าน ---------- */
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.grow { flex: 1; min-width: 160px; }
+.icon-input { width: 72px; text-align: center; }
+.admin-tabs { margin-top: 12px; }
+.apanel > .row { margin-bottom: 12px; }
+.admin-list .item { background: var(--card); }
+.admin-list { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.admin-list:empty { display: none; }
+.msg { font-size: 14px; margin: 8px 0 0; }
+.msg.ok { color: #16a34a; }
+.msg.err { color: var(--danger); }
+
+/* ---------- Modal / Toast ---------- */
+.modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center;
+  padding: 16px; z-index: 50;
+}
+.modal-card {
+  width: 100%; max-width: 420px; background: var(--card); border-radius: 18px; padding: 22px;
+  display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+.modal-card h3 { margin: 0; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text);
+  color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+}
+
+@media (max-width: 480px) {
+  .item-actions .act.hide-sm { display: none; }
+}
