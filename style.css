@@ -90,7 +90,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .topbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
   padding: 10px 16px; background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
 }
 .brand { font-weight: 600; font-size: 18px; }
 .top-actions { display: flex; gap: 4px; align-items: center; }
@@ -113,10 +113,11 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .emergency-bar::-webkit-scrollbar { display: none; }
 .sos {
   flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; text-decoration: none;
-  background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 8px 16px; min-width: 84px;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 12px;
+  padding: 8px 14px; min-width: 84px;
 }
-.sos b { font-size: 20px; line-height: 1.2; }
-.sos small { font-size: 12px; opacity: .85; white-space: nowrap; }
+.sos b { font-size: 19px; line-height: 1.2; color: var(--danger); }
+.sos small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 /* ---------- เนื้อหา ---------- */
 .container { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; }
@@ -133,7 +134,8 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 }
 .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
-.group-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 4px 8px; letter-spacing: .02em; }
+.group-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 4px 8px; display: flex; align-items: center; justify-content: space-between; }
+.link.small { font-size: 13px; padding: 0; }
 .list .card + .card { margin-top: 0; }
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -144,7 +146,18 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .card.pad label { margin-top: 10px; }
 .card.pad .row { margin-top: 12px; }
 .group { overflow: hidden; }
-.item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.item.tappable { cursor: pointer; transition: background .12s; }
+.item.tappable:hover, .item.tappable:active { background: var(--bg); }
+.star { color: #f59e0b; }
+mark { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+.call-pill {
+  flex: 0 0 auto; text-decoration: none; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--accent); background: var(--accent-soft); padding: 7px 14px; border-radius: 999px;
+  font-size: 15px; white-space: nowrap;
+}
+.call-pill::before { content: "📞 "; font-size: 13px; }
+.call-pill:hover { filter: brightness(.97); }
 .item + .item { border-top: 1px solid var(--line); }
 .item-icon {
   width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft);
@@ -164,6 +177,21 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .act.call:hover { background: var(--accent); filter: brightness(1.1); }
 .act.fav.on { color: #f59e0b; }
 .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.kbd { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-family: inherit; }
+@media (hover: none) { .kbd { display: none; } }
+.warn { margin: 0; font-size: 14px; color: #b45309; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.btn.big { padding: 14px; font-size: 17px; text-decoration: none; }
+.sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sheet-grid .btn { padding: 10px 4px; font-size: 14px; }
+.sheet-cat { font-size: 13px; }
+.modal-card p:empty { display: none; }
+.modal-card > p { margin: -6px 0 0; }
+@media (max-width: 560px) {
+  .modal.sheet { place-items: end stretch; padding: 0; }
+  .modal.sheet .modal-card { max-width: none; border-radius: 20px 20px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); animation: up .2s ease-out; }
+}
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 24px; }
 
 /* ---------- หลังบ้าน ---------- */
@@ -196,6 +224,3 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
   box-shadow: 0 8px 30px rgba(0,0,0,.2);
 }
 
-@media (max-width: 480px) {
-  .item-actions .act.hide-sm { display: none; }
-}

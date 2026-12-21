@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -54,6 +57,7 @@
       </div>
       <div class="menu" id="menu" hidden>
         <div class="menu-user" id="menu-user"></div>
+        <button data-action="install" hidden>📲 ติดตั้งเป็นแอป</button>
         <button data-action="admin">⚙️ ระบบหลังบ้าน</button>
         <button data-action="logout">↩︎ ออกจากระบบ</button>
       </div>
@@ -64,7 +68,8 @@
     <main class="container">
       <div class="search">
         <span>🔍</span>
-        <input id="search" type="search" placeholder="ค้นหาชื่อหน่วยงาน หรือเบอร์ เช่น ไฟฟ้า, 1669" autocomplete="off">
+        <input id="search" type="search" placeholder="ค้นหาหน่วยงานหรือเบอร์" autocomplete="off">
+        <kbd class="kbd">/</kbd>
       </div>
       <div class="chips" id="chips"></div>
       <div id="list" class="list"></div>
@@ -169,12 +174,30 @@
       <label>ชื่อหน่วยงาน<input name="name" required></label>
       <label>เบอร์โทร<input name="phone" required inputmode="tel" placeholder="เช่น 1669 หรือ 02-123-4567"></label>
       <label>หมวดหมู่<select name="category" id="edit-cat"></select></label>
+      <p class="warn" id="edit-warn" hidden></p>
       <label>หมายเหตุ<input name="note" placeholder="ไม่บังคับ"></label>
+      <p class="hint">💡 ระบบจะเลือกหมวดหมู่ให้อัตโนมัติจากชื่อ และจัดรูปแบบเบอร์ให้</p>
       <div class="row end">
         <button type="button" class="btn ghost" data-close>ยกเลิก</button>
         <button class="btn primary">บันทึก</button>
       </div>
     </form>
+  </div>
+
+  <!-- ===== เมนูของแต่ละเบอร์ ===== -->
+  <div class="modal sheet" id="modal-sheet" hidden>
+    <div class="modal-card">
+      <div class="sheet-cat muted" id="sheet-cat"></div>
+      <h3 id="sheet-name"></h3>
+      <p class="muted" id="sheet-note"></p>
+      <a class="btn primary big" id="sheet-call" href="#">📞 โทร <span></span></a>
+      <div class="sheet-grid">
+        <button class="btn" data-sheet="copy">⧉ คัดลอก</button>
+        <button class="btn" data-sheet="share">↗ แชร์</button>
+        <button class="btn" data-sheet="fav" id="sheet-fav">☆ เพิ่มในโปรด</button>
+      </div>
+      <button class="btn ghost" data-close>ปิด</button>
+    </div>
   </div>
 
   <div class="toast" id="toast" hidden></div>
